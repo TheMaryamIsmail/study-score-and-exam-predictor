@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudyScore AI | Marks Predictor</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        navy: '#0f172a',
+                        skyaccent: '#0284c7'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.82);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            box-shadow: 0 10px 30px -5px rgba(15, 23, 42, 0.08);
+        }
+
+        .dark .glass-card {
+            background: rgba(15, 23, 42, 0.78);
+            border: 1px solid rgba(56, 189, 248, 0.2);
+            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.45);
+        }
+
+        /* Custom Range Slider */
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #0284c7;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(2, 132, 199, 0.5);
+            transition: transform 0.15s ease;
+        }
+
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col justify-between">
+
+    <!-- Navbar -->
+    <header class="w-full border-b border-slate-200/80 dark:border-slate-800/80 bg-white/70 dark:bg-slate-900/70 backdrop-blur-md sticky top-0 z-10">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="p-2 rounded-xl bg-blue-600 text-white shadow-md shadow-blue-600/20">
+                    <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg tracking-tight text-slate-900 dark:text-white">StudyScore <span class="text-blue-600 dark:text-sky-400">ML</span></h1>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Linear Regression Exam Predictor</p>
+                </div>
+            </div>
+
+            <button id="themeToggle" aria-label="Toggle Theme" class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                <i id="sunIcon" data-lucide="sun" class="w-5 h-5 hidden text-amber-400"></i>
+                <i id="moonIcon" data-lucide="moon" class="w-5 h-5 text-slate-700"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="max-w-5xl w-full mx-auto px-4 sm:px-6 py-10">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            
+            <!-- Input & Prediction Card -->
+            <div class="lg:col-span-5 glass-card rounded-2xl p-6 sm:p-8">
+                <span class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-blue-600 dark:text-sky-400 bg-blue-50 dark:bg-sky-950/60 px-3 py-1 rounded-full mb-4">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Scikit-Learn Inference
+                </span>
+                
+                <h2 class="text-2xl font-bold mb-2">Predict Exam Marks</h2>
+                <p class="text-sm text-slate-600 dark:text-slate-400 mb-6">
+                    Adjust the slider or type daily study hours to estimate expected test performance.
+                </p>
+
+                <form id="predictForm" class="space-y-5">
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <label for="hoursInput" class="text-sm font-medium text-slate-700 dark:text-slate-300">Study Duration (Hours)</label>
+                            <span id="hoursBadge" class="text-xs font-bold px-2.5 py-1 rounded-md bg-blue-100 text-blue-700 dark:bg-sky-900/60 dark:text-sky-300">5.0 hrs</span>
+                        </div>
+                        
+                        <input type="range" id="hoursSlider" min="0" max="12" step="0.5" value="5" 
+                               class="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer mb-3">
+                        
+                        <div class="relative">
+                            <input type="number" id="hoursInput" step="0.1" min="0" max="24" value="5" required
+                                   class="w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
+                                   placeholder="Enter hours (e.g., 5.5)">
+                            <span class="absolute right-4 top-3.5 text-sm text-slate-400">hours</span>
+                        </div>
+                    </div>
+
+                    <button type="submit" id="submitBtn"
+                            class="w-full py-3.5 px-6 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-semibold shadow-lg shadow-blue-600/25 flex items-center justify-center gap-2 transition">
+                        <i data-lucide="calculator" class="w-4 h-4"></i>
+                        <span>Calculate Predicted Score</span>
+                    </button>
+                </form>
+
+                <!-- Error Alert -->
+                <div id="errorAlert" class="hidden mt-4 p-3.5 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-300 text-sm flex items-center gap-2">
+                    <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+                    <span id="errorText"></span>
+                </div>
+
+                <!-- Result Box -->
+                <div id="resultCard" class="mt-6 pt-6 border-t border-slate-200 dark:border-slate-800">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Estimated Marks</p>
+                            <div class="flex items-baseline gap-1 mt-1">
+                                <span id="scoreDisplay" class="text-4xl font-extrabold text-blue-600 dark:text-sky-400">60.0</span>
+                                <span class="text-lg font-medium text-slate-400">/ 100</span>
+                            </div>
+                        </div>
+                        <div id="gradeBadge" class="px-3.5 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 font-bold text-sm">
+                            Grade: C
+                        </div>
+                    </div>
+                    <p id="rawNote" class="text-xs text-slate-400 mt-2">Model formula: Marks = 10 × Hours + 10</p>
+                </div>
+            </div>
+
+            <!-- Visualization Card -->
+            <div class="lg:col-span-7 glass-card rounded-2xl p-6 sm:p-8">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-6">
+                    <div>
+                        <h3 class="text-lg font-bold">Regression Fit Visualization</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Training dataset vs. live model prediction</p>
+                    </div>
+                    <div class="flex items-center gap-4 text-xs">
+                        <span class="flex items-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span> Training Data
+                        </span>
+                        <span class="flex items-center gap-1.5 font-semibold text-blue-600 dark:text-sky-400">
+                            <span class="w-3 h-3 rounded-full bg-blue-600"></span> Your Prediction
+                        </span>
+                    </div>
+                </div>
+
+                <div class="relative h-72 sm:h-80 w-full">
+                    <canvas id="regressionChart"></canvas>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="py-5 text-center text-xs text-slate-500 dark:text-slate-400 border-t border-slate-200/70 dark:border-slate-800/70">
+        Powered by Flask, Scikit-Learn &amp; Chart.js
+    </footer>
+
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        // Theme Management
+        const htmlEl = document.documentElement;
+        const themeToggle = document.getElementById('themeToggle');
+        const sunIcon = document.getElementById('sunIcon');
+        const moonIcon = document.getElementById('moonIcon');
+
+        function updateThemeIcons() {
+            const isDark = htmlEl.classList.contains('dark');
+            sunIcon.classList.toggle('hidden', !isDark);
+            moonIcon.classList.toggle('hidden', isDark);
+        }
+
+        themeToggle.addEventListener('click', () => {
+            htmlEl.classList.toggle('dark');
+            updateThemeIcons();
+            updateChartTheme();
+        });
+
+        // DOM Elements
+        const slider = document.getElementById('hoursSlider');
+        const input = document.getElementById('hoursInput');
+        const hoursBadge = document.getElementById('hoursBadge');
+        const form = document.getElementById('predictForm');
+        const scoreDisplay = document.getElementById('scoreDisplay');
+        const gradeBadge = document.getElementById('gradeBadge');
+        const rawNote = document.getElementById('rawNote');
+        const errorAlert = document.getElementById('errorAlert');
+        const errorText = document.getElementById('errorText');
+
+        // Sync slider and numeric input
+        slider.addEventListener('input', (e) => {
+            input.value = e.target.value;
+            hoursBadge.textContent = `${parseFloat(e.target.value).toFixed(1)} hrs`;
+        });
+
+        input.addEventListener('input', (e) => {
+            const val = parseFloat(e.target.value) || 0;
+            if (val <= 12) slider.value = val;
+            hoursBadge.textContent = `${val.toFixed(1)} hrs`;
+        });
+
+        // Training Data Points from train.py
+        const trainingPoints = [
+            { x: 1, y: 20 }, { x: 2, y: 30 }, { x: 3, y: 40 }, { x: 4, y: 50 },
+            { x: 5, y: 60 }, { x: 6, y: 70 }, { x: 7, y: 80 }, { x: 8, y: 90 }
+        ];
+
+        // Chart.js Initialization
+        const ctx = document.getElementById('regressionChart').getContext('2d');
+        const regressionChart = new Chart(ctx, {
+            type: 'scatter',
+            data: {
+                datasets: [
+                    {
+                        label: 'Your Prediction',
+                        data: [{ x: 5, y: 60 }],
+                        backgroundColor: '#0284c7',
+                        borderColor: '#ffffff',
+                        borderWidth: 2,
+                        pointRadius: 8,
+                        pointHoverRadius: 10,
+                        order: 1
+                    },
+                    {
+                        label: 'Training Data',
+                        data: trainingPoints,
+                        backgroundColor: '#94a3b8',
+                        pointRadius: 5,
+                        order: 2
+                    },
+                    {
+                        label: 'Regression Line',
+                        type: 'line',
+                        data: [{ x: 0, y: 10 }, { x: 9, y: 100 }],
+                        borderColor: 'rgba(2, 132, 199, 0.45)',
+                        borderDash: [6, 6],
+                        borderWidth: 2,
+                        pointRadius: 0,
+                        fill: false,
+                        order: 3
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: (ctx) => `${ctx.dataset.label}: (${ctx.parsed.x} hrs, ${ctx.parsed.y} marks)`
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        title: { display: true, text: 'Study Hours', color: '#64748b' },
+                        min: 0,
+                        max: 10,
+                        grid: { color: 'rgba(148, 163, 184, 0.15)' },
+                        ticks: { color: '#64748b' }
+                    },
+                    y: {
+                        title: { display: true, text: 'Exam Marks', color: '#64748b' },
+                        min: 0,
+                        max: 105,
+                        grid: { color: 'rgba(148, 163, 184, 0.15)' },
+                        ticks: { color: '#64748b' }
+                    }
+                }
+            }
+        });
+
+        function updateChartTheme() {
+            const isDark = htmlEl.classList.contains('dark');
+            const tickColor = isDark ? '#94a3b8' : '#64748b';
+            regressionChart.options.scales.x.ticks.color = tickColor;
+            regressionChart.options.scales.y.ticks.color = tickColor;
+            regressionChart.options.scales.x.title.color = tickColor;
+            regressionChart.options.scales.y.title.color = tickColor;
+            regressionChart.update();
+        }
+
+        function getGrade(score) {
+            if (score >= 90) return 'Grade: A+';
+            if (score >= 80) return 'Grade: A';
+            if (score >= 70) return 'Grade: B';
+            if (score >= 60) return 'Grade: C';
+            if (score >= 50) return 'Grade: D';
+            return 'Grade: F';
+        }
+
+        // Handle Prediction Request
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            errorAlert.classList.add('hidden');
+
+            const hours = parseFloat(input.value);
+
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ hours })
+                });
+
+                const result = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(result.error || 'Prediction failed.');
+                }
+
+                // Update Score & Grade UI
+                scoreDisplay.textContent = result.predicted_marks.toFixed(1);
+                gradeBadge.textContent = getGrade(result.predicted_marks);
+                rawNote.textContent = `Raw model output: ${result.raw_prediction} marks for ${result.hours} study hours`;
+
+                // Update Chart Point & Axis Bounds dynamically
+                regressionChart.data.datasets[0].data = [{ x: result.hours, y: result.predicted_marks }];
+                const maxAxisX = Math.max(10, Math.ceil(result.hours + 1));
+                regressionChart.options.scales.x.max = maxAxisX;
+                regressionChart.data.datasets[2].data = [
+                    { x: 0, y: 10 },
+                    { x: maxAxisX, y: Math.min(100, 10 * maxAxisX + 10) }
+                ];
+                regressionChart.update();
+
+            } catch (err) {
+                errorText.textContent = err.message;
+                errorAlert.classList.remove('hidden');
+            }
+        });
+    </script>
+</body>
+</html>

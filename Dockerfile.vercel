@@ -1,0 +1,27 @@
+# python base image
+FROM python:3.11-slim
+
+# prevent .pyc files and buffer logs immediately
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PORT=8000
+
+# set work directory
+WORKDIR /app
+
+# install dependencies
+COPY requirements.txt .
+RUN pip install --no-cache-dir --upgrade pip \
+    && pip install --no-cache-dir -r requirements.txt
+
+# copy project files
+COPY . .
+
+# train model during image build
+RUN python train.py
+
+# expose application port
+EXPOSE 8000
+
+# start flask using gunicorn
+CMD ["sh", "-c", "gunicorn --bind 0.0.0.0:${PORT:-8000} app:app"]
